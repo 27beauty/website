@@ -468,6 +468,10 @@ input[inputmode="decimal"], input[type="number"] { font-variant-numeric: tabular
      10OFFYORKSHIRETEA — wrap rather than widening the table off-screen. */
   .admin-table td { word-break: break-word; }
   .admin-table td a { word-break: break-word; }
+  /* ...but a number is not a long word. Breaking anywhere turned £19.99 into
+     "£19." on one line and "99" on the next, which reads as a broken price
+     on the screen the owner uses most. */
+  .admin-table td.num, .admin-table th.num { word-break: normal; white-space: nowrap; }
   .admin-table { table-layout: auto; width: 100%; }
 
   .admin-table td, .admin-table th { padding: 10px 5px; }
