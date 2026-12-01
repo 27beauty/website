@@ -37,13 +37,13 @@ export const Layout: FC<PropsWithChildren<LayoutProps>> = (props) => {
         <meta property="og:title" content={title} />
         {props.description ? <meta property="og:description" content={props.description} /> : null}
         <meta property="og:type" content="website" />
-        <meta name="theme-color" content="#6d2350" />
+        <meta name="theme-color" content="#341815" />
         <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
         />
         <link rel="stylesheet" href="/assets/styles.css" />
         {props.jsonLd ? (

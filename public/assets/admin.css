@@ -45,7 +45,7 @@ body.admin-page {
 
 .admin-user { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
 .admin-user-email { font-size: .82rem; opacity: .9; max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.admin-user-link { font-size: .8rem; color: #f3e3ec; text-decoration: underline; min-height: 0; }
+.admin-user-link { font-size: .8rem; color: var(--paper); text-decoration: underline; min-height: 0; }
 .admin-user form { margin: 0; }
 .admin-topbar .btn-secondary { background: rgba(255,255,255,.14); color: #fff; border-color: rgba(255,255,255,.3); }
 .admin-topbar .btn-secondary:hover { background: rgba(255,255,255,.24); }
@@ -58,7 +58,7 @@ body.admin-page {
   background: var(--surface); border-top: 1px solid var(--line);
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 55; height: var(--admin-nav-h);
   padding-bottom: env(safe-area-inset-bottom);
-  box-shadow: 0 -2px 10px rgba(27, 22, 32, .08);
+  box-shadow: 0 -2px 10px rgba(52, 24, 21, .08);
 }
 .admin-nav a {
   flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -84,6 +84,10 @@ body.admin-page {
     top: 53px; align-self: flex-start; min-height: calc(100vh - 53px); padding-bottom: 10px;
   }
   .admin-nav a {
+    /* `flex: none` undoes the phone tab bar's `flex: 1 1 0`: down a column
+       taller than the content, that made every link stretch to an equal
+       share of the window instead of sitting at its natural height. */
+    flex: none;
     flex-direction: row; justify-content: flex-start; gap: 10px; padding: 11px 14px; font-size: .92rem;
     border-top: 0; border-left: 3px solid transparent; border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   }
@@ -350,7 +354,7 @@ input[inputmode="decimal"], input[type="number"] { font-variant-numeric: tabular
 .qr-card-mini-body .row { margin-top: 8px; gap: 6px; }
 
 .badge-source { font-size: .68rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; }
-.badge-source.ebay { background: #fde9d0; color: #8a4a06; }
+.badge-source.ebay { background: var(--accent-soft); color: #7a4a26; }
 .badge-source.manual { background: var(--surface-2); color: var(--ink-soft); }
 .badge-source.csv { background: var(--ok-soft); color: var(--ok); }
 
