@@ -62,6 +62,14 @@
   --space-7: 48px;
   --space-8: 72px;
 
+  /* The gap between one section and the next, and the breathing room at the
+     top and bottom of the page. Fluid, because 72px of empty cream between
+     every section is restful on a desktop and an age to scroll past on a
+     phone — the measured home page was 4,324px tall with most of the extra
+     being gaps. */
+  --section: clamp(36px, 6vw, 68px);
+  --card-pad: var(--space-3);
+
   /* ---- shape -----------------------------------------------------------
      Three radii, by the size of the thing: controls, containers, bands.
      Mixing more than three is what makes a page look assembled rather than
@@ -80,7 +88,7 @@
   --shadow-lg: 0 14px 40px rgba(52, 24, 21, .12);
 
   --tap: 44px;             /* minimum touch target */
-  --wrap: 1180px;
+  --wrap: 1240px;
   --gutter: var(--space-4);
 
   /* One typeface. The reference uses a single tight grotesque for everything
@@ -91,14 +99,18 @@
 }
 
 @media (min-width: 720px) {
-  :root { --gutter: var(--space-6); }
+  :root { --gutter: var(--space-6); --card-pad: var(--space-4); }
 }
 
 *, *::before, *::after { box-sizing: border-box; }
 
 html {
   -webkit-text-size-adjust: 100%;
-  background: var(--paper);
+  /* Not the page colour: this is what shows in the strip a phone leaves for
+     its camera cutout, and in the overscroll at either end. Brown matches the
+     promo strip at the top and the footer at the bottom, so both ends of the
+     page look finished instead of showing a slice of bare cream. */
+  background: var(--brand-ink);
 }
 
 body {
@@ -121,6 +133,7 @@ body {
 }
 
 img { max-width: 100%; display: block; }
+form { margin: 0; }
 a { color: var(--brand); text-decoration: none; }
 a:hover { text-decoration: underline; }
 
@@ -132,10 +145,10 @@ h1, h2, h3, h4 {
   color: var(--ink);
   letter-spacing: -.03em;
 }
-h1 { font-size: clamp(1.8rem, 1.35rem + 1.9vw, 2.6rem); }
-.hero h1 { font-size: clamp(2rem, 1.4rem + 2.8vw, 3.2rem); }
-h2 { font-size: clamp(1.4rem, 1.15rem + 1vw, 1.9rem); letter-spacing: -.025em; }
-h3 { font-size: 1.12rem; letter-spacing: -.02em; }
+h1 { font-size: clamp(1.55rem, 1.25rem + 1.3vw, 2.25rem); }
+.hero h1 { font-size: clamp(1.75rem, 1.3rem + 2vw, 2.9rem); }
+h2 { font-size: clamp(1.2rem, 1.05rem + .7vw, 1.55rem); letter-spacing: -.025em; }
+h3 { font-size: 1.05rem; letter-spacing: -.02em; }
 h4 { font-size: .95rem; letter-spacing: -.01em; }
 p { margin: 0 0 1em; }
 p:last-child { margin-bottom: 0; }
@@ -158,7 +171,7 @@ strong, b { color: var(--ink); font-weight: 700; }
 .row { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
 .row-between { display: flex; gap: var(--space-3); align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .spacer { flex: 1 1 auto; }
-main { flex: 1 0 auto; padding-block: var(--space-6) var(--space-8); }
+main { flex: 1 0 auto; padding-block: var(--space-5) var(--section); }
 
 /* A band that escapes its container and reaches both edges of the window.
    Shared by the hero and the footer so they are bled identically — two
@@ -174,10 +187,16 @@ main { flex: 1 0 auto; padding-block: var(--space-6) var(--space-8); }
 .topbar {
   background: var(--brand-ink);
   color: var(--paper);
-  font-size: .82rem;
+  font-size: .74rem;
   letter-spacing: .005em;
 }
-.topbar .wrap { display: flex; justify-content: center; gap: var(--space-5); padding-block: var(--space-2); text-align: center; }
+.topbar .wrap {
+  display: flex; justify-content: center; gap: var(--space-5); text-align: center;
+  padding-top: max(7px, env(safe-area-inset-top));
+  padding-bottom: 7px;
+  padding-inline: max(var(--gutter), env(safe-area-inset-left), env(safe-area-inset-right));
+  line-height: 1.35;
+}
 .topbar a { color: #fff; text-decoration: underline; text-underline-offset: 2px; }
 
 .site-header {
@@ -189,7 +208,8 @@ main { flex: 1 0 auto; padding-block: var(--space-6) var(--space-8); }
   border-bottom: var(--border) solid var(--line);
 }
 .site-header .wrap {
-  display: flex; align-items: center; gap: var(--space-3); padding-block: var(--space-3);
+  display: flex; align-items: center; gap: var(--space-2); padding-block: var(--space-2);
+  padding-inline: max(var(--gutter), env(safe-area-inset-left), env(safe-area-inset-right));
   /* Phone: wordmark and basket share the top row, search gets its own
      beneath. Squeezing all three onto one row leaves a search field too
      narrow to read. */
@@ -211,7 +231,7 @@ main { flex: 1 0 auto; padding-block: var(--space-6) var(--space-8); }
 .search-form input {
   flex: 1; min-width: 0; border: var(--border) solid var(--line); border-right: 0;
   border-radius: var(--radius-sm) 0 0 var(--radius-sm); padding: 0 var(--space-4); font-size: .95rem;
-  background: var(--surface); min-height: var(--tap);
+  background: var(--surface); min-height: 40px;
 }
 .search-form button {
   border: var(--border) solid var(--brand); background: var(--brand); color: #fff;
@@ -235,15 +255,22 @@ main { flex: 1 0 auto; padding-block: var(--space-6) var(--space-8); }
   font-weight: 700;
 }
 
-.catnav { border-bottom: var(--border) solid var(--line); background: var(--paper); }
+.catnav { border-bottom: var(--border) solid var(--line); background: var(--paper); position: relative; }
+@media (max-width: 899px) {
+  .catnav::after {
+    content: ""; position: absolute; top: 0; right: 0; bottom: var(--border); width: 32px;
+    background: linear-gradient(to right, rgba(228, 225, 210, 0), var(--paper) 75%);
+    pointer-events: none;
+  }
+}
 .catnav .wrap {
-  display: flex; gap: var(--space-2); overflow-x: auto; padding-block: var(--space-3);
+  display: flex; gap: var(--space-2); overflow-x: auto; padding-block: var(--space-2);
   scrollbar-width: none; -webkit-overflow-scrolling: touch;
 }
 .catnav .wrap::-webkit-scrollbar { display: none; }
 .catnav a {
   white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;
-  padding: 0 var(--space-4); min-height: 38px;
+  padding: 0 var(--space-4); min-height: 36px;
   border: var(--border) solid transparent; border-radius: 999px;
   color: var(--ink-soft); font-size: .88rem; font-weight: 500;
   transition: background .15s ease, color .15s ease, border-color .15s ease;
@@ -339,10 +366,11 @@ input[type=checkbox], input[type=radio] { accent-color: var(--brand); width: 18p
 /* The product card is the workhorse of the site — dozens per page, scanned
    fast on a phone. Image, title, price, saving, stock: nothing decorative. */
 .product-grid {
-  display: grid; gap: var(--space-4);
-  grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+  display: grid; gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
 }
-@media (min-width: 720px) { .product-grid { gap: var(--space-5); grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); } }
+@media (min-width: 560px) { .product-grid { gap: var(--space-4); } }
+@media (min-width: 900px) { .product-grid { gap: var(--space-5); grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); } }
 
 .card {
   background: var(--surface); border: var(--border) solid var(--line-soft); border-radius: var(--radius);
@@ -362,22 +390,22 @@ input[type=checkbox], input[type=radio] { accent-color: var(--brand); width: 18p
 /* The image sits on the cream so the white card reads as a frame around the
    product rather than a white box on a white box. */
 .card-media { position: relative; aspect-ratio: 1 / 1; background: var(--surface-2); overflow: hidden; }
-.card-media img { width: 100%; height: 100%; object-fit: contain; padding: var(--space-4); }
-.card-body { padding: var(--space-4); display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.card-media img { width: 100%; height: 100%; object-fit: contain; padding: var(--space-3); }
+.card-body { padding: var(--card-pad); display: flex; flex-direction: column; gap: 3px; flex: 1; }
 .card-title {
-  font-family: var(--font); font-size: .93rem; font-weight: 600; line-height: 1.35; margin: 0;
+  font-family: var(--font); font-size: .9rem; font-weight: 600; line-height: 1.3; margin: 0;
   letter-spacing: -.01em;
-  min-height: calc(1.35em * 2); /* reserve two lines so cards in a row line up */
+  min-height: calc(1.3em * 2); /* reserve two lines so cards in a row line up */
 }
 .card-title a {
   color: var(--ink);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
 .card-title a:hover { color: var(--brand); text-decoration: none; }
-.card-meta { font-size: .72rem; color: var(--ink-faint); text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
-.price-row { display: flex; align-items: baseline; gap: var(--space-2); flex-wrap: wrap; margin-top: auto; padding-top: var(--space-2); }
+.card-meta { font-size: .66rem; color: var(--ink-faint); text-transform: uppercase; letter-spacing: .07em; font-weight: 600; line-height: 1.4; }
+.price-row { display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; margin-top: auto; padding-top: 6px; }
 .price {
-  font-size: 1.12rem; font-weight: 700; color: var(--ink); letter-spacing: -.02em;
+  font-size: 1.05rem; font-weight: 700; color: var(--ink); letter-spacing: -.02em;
   font-variant-numeric: tabular-nums;
 }
 .price-was { font-size: .84rem; color: var(--ink-faint); text-decoration: line-through; font-variant-numeric: tabular-nums; }
@@ -393,6 +421,11 @@ input[type=checkbox], input[type=radio] { accent-color: var(--brand); width: 18p
   font-size: .76rem; font-weight: 700; background: var(--surface-2); color: var(--ink-soft); line-height: 1.4;
   border: var(--border) solid transparent;
 }
+/* A saving is good news and belongs to the discount language, which is the
+   maroon the -20% badge already uses. It was a tan "warning" pill. */
+.pill-save { background: var(--brand-soft); border-color: #e0cdc8; color: var(--brand); }
+/* A neutral state: sold out, nothing wrong. */
+.pill-muted { background: var(--surface-2); border-color: var(--line); color: var(--ink-faint); }
 .pill-ok { background: var(--ok-soft); border-color: #cdd8c6; color: var(--ok); }
 .pill-ok::before { content: "✓"; }
 .pill-warn { background: var(--warn-soft); border-color: #e2d3b2; color: var(--warn); }
@@ -404,8 +437,8 @@ input[type=checkbox], input[type=radio] { accent-color: var(--brand); width: 18p
 .hero {
   background: var(--brand-ink);
   color: var(--paper);
-  padding-block: clamp(var(--space-7), 9vw, var(--space-8));
-  margin-bottom: var(--space-8);
+  padding-block: clamp(var(--space-5), 5.5vw, var(--space-8));
+  margin-bottom: var(--section);
   border-radius: 0;
 }
 /* When the band opens the page it meets the nav above it. Main's top padding
@@ -414,9 +447,10 @@ input[type=checkbox], input[type=radio] { accent-color: var(--brand); width: 18p
 main > .wrap > .hero:first-child { margin-top: calc(var(--space-6) * -1); }
 .hero-inner { width: 100%; max-width: var(--wrap); margin-inline: auto; padding-inline: var(--gutter); }
 .hero h1, .hero h2, .hero h3 { color: #fff; }
-.hero h1 { margin-bottom: var(--space-4); }
+.hero h1 { margin-bottom: var(--space-3); }
 .hero:not(.center) h1 { max-width: 16ch; }
-.hero p { color: rgba(228, 225, 210, .78); max-width: 52ch; margin-bottom: var(--space-5); font-size: 1.05rem; }
+.hero p { color: rgba(228, 225, 210, .78); max-width: 46ch; margin-bottom: var(--space-4); font-size: .98rem; }
+@media (min-width: 720px) { .hero p { font-size: 1.05rem; } }
 .hero .btn { margin-top: var(--space-1); }
 /* Inverted on the dark band: cream fill, dark type — the same button the
    reference puts on its dark section. */
@@ -431,21 +465,50 @@ main > .wrap > .hero:first-child { margin-top: calc(var(--space-6) * -1); }
 .hero .price, .hero .price-lg, .hero strong { color: #fff; }
 .hero .pill { background: rgba(228, 225, 210, .12); border-color: rgba(228, 225, 210, .25); color: var(--paper); }
 
+/* ---------- small layout utilities ----------
+   These replace a set of one-off inline margins — 40px here, 32px there,
+   20px, 16px, 14px, 10px — that were scattered through the storefront
+   markup. Six arbitrary numbers is why nothing used to line up with
+   anything else; every one of them is now a step on the scale. */
+.flush { margin: 0; }
+.section-gap { margin-top: var(--section); }
+.list-head { margin-bottom: var(--space-4); }
+.row-tight { margin-bottom: var(--space-3); }
+/* A column of prose stays at a readable measure instead of running the full
+   width of a desktop panel. */
+.prose { max-width: 72ch; }
+/* The spam trap: present for a bot filling in every field, never shown. */
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+/* The basket's stand-in square when a product has no photo. */
+.line-thumb {
+  width: 64px; height: 64px; flex: none; display: grid; place-items: center;
+  background: var(--surface-2); border-radius: var(--radius-sm); color: var(--ink-faint);
+}
+.qty-input { width: 64px; }
+.cat-icon { object-fit: contain; }
+
 /* Consistent vertical rhythm between homepage sections. */
-.home-section { margin-bottom: var(--space-8); }
-.home-section > .row-between { margin-bottom: var(--space-5); }
-.home-section > .row-between > a {
-  display: inline-flex; align-items: center; min-height: 38px; padding: 0 var(--space-4);
+.home-section { margin-bottom: var(--section); }
+.home-section > .row-between { margin-bottom: var(--space-4); }
+.home-section > .row-between > a,
+.list-head > a {
+  margin-left: auto;
+  display: inline-flex; align-items: center; min-height: 36px; padding: 0 var(--space-3);
   border: var(--border) solid var(--line); border-radius: 999px;
   background: var(--surface); color: var(--ink); font-size: .88rem; font-weight: 600; white-space: nowrap;
   transition: border-color .15s ease, color .15s ease;
 }
-.home-section > .row-between > a:hover { border-color: var(--brand); color: var(--brand); text-decoration: none; }
+.home-section > .row-between > a:hover,
+.list-head > a:hover { border-color: var(--brand); color: var(--brand); text-decoration: none; }
+@media (min-width: 560px) {
+  .home-section > .row-between > a,
+  .list-head > a { min-height: 38px; padding: 0 var(--space-4); }
+}
 .home-section h2 { margin-bottom: 0; }
 
-.cat-grid { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.cat-grid { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 .cat-tile {
-  display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-5); border-radius: var(--radius);
+  display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-4); border-radius: var(--radius);
   border: var(--border) solid var(--line-soft); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm);
   transition: box-shadow .2s ease, border-color .2s ease, transform .2s ease;
   min-height: var(--tap);
@@ -456,7 +519,20 @@ main > .wrap > .hero:first-child { margin-top: calc(var(--space-6) * -1); }
 
 /* ---------- product detail ---------- */
 .product-layout { display: grid; gap: var(--space-5); grid-template-columns: 1fr; }
-@media (min-width: 860px) { .product-layout { grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: var(--space-7); } }
+@media (min-width: 860px) {
+  .product-layout {
+    /* The photo led the layout at roughly half the page, which on a wide
+       screen is a 600px square with the price, the button and the whole
+       description finishing high above its bottom edge — a column of product
+       beside a column of empty cream. The picture is capped so the two sides
+       finish nearer together, and the detail gets the wider column because it
+       is the part that is read. */
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+    gap: var(--space-7);
+    align-items: start;
+  }
+  .gallery { max-width: 480px; }
+}
 .gallery {
   background: var(--surface); border: var(--border) solid var(--line-soft); border-radius: var(--radius);
   padding: var(--space-2); box-shadow: var(--shadow-sm);
@@ -545,14 +621,15 @@ main > .wrap > .hero:first-child { margin-top: calc(var(--space-6) * -1); }
 main > .wrap > .panel { margin-inline: auto; }
 .panel h2, .panel h3 { margin-top: 0; }
 .summary { position: sticky; top: 96px; }
-.line { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-4) 0; border-bottom: var(--border) solid var(--line-soft); }
+.line { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-4) 0; border-bottom: var(--border) solid var(--line-soft); }
+@media (min-width: 560px) { .line { gap: var(--space-4); } }
 .line:first-child { padding-top: 0; }
 .line:last-child { border-bottom: 0; padding-bottom: 0; }
 .line img { width: 64px; height: 64px; object-fit: contain; background: var(--surface-2); border-radius: var(--radius-sm); flex: none; padding: 4px; }
 .line-body { flex: 1; min-width: 0; }
 .line-title { font-weight: 600; font-size: .95rem; color: var(--ink); letter-spacing: -.01em; }
 .line-price { flex: none; font-size: 1.05rem; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
-.line-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-2); }
+.line-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
 .qty-stepper { display: flex; align-items: center; gap: var(--space-2); }
 .link-btn {
   background: none; border: none; padding: 0; font: inherit; font-size: .85rem;
@@ -589,7 +666,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .pagination a:hover { border-color: var(--brand); color: var(--brand); text-decoration: none; }
 .pagination a[aria-current="page"], .pagination span[aria-current="page"] { background: var(--brand); color: #fff; border-color: var(--brand); }
 .empty {
-  text-align: center; padding: var(--space-8) var(--space-5); color: var(--ink-soft);
+  text-align: center; padding: var(--section) var(--space-5); color: var(--ink-soft);
   background: var(--surface); border: var(--border) solid var(--line-soft); border-radius: var(--radius);
 }
 .empty .emoji { font-size: 2.6rem; display: block; margin-bottom: var(--space-3); }
@@ -600,7 +677,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
    so the cream is held between two dark edges instead of fading out. */
 .site-footer {
   background: var(--brand-ink); color: rgba(228, 225, 210, .72);
-  padding-block: var(--space-8) var(--space-6); font-size: .9rem; margin-top: var(--space-8);
+  padding-block: var(--section) var(--space-6); font-size: .9rem; margin-top: var(--section);
 }
 .footer-grid { display: grid; gap: var(--space-6); grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
 .site-footer h4 {

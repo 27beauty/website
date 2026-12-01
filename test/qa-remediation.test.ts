@@ -1067,3 +1067,84 @@ describe('S3: the R2 budget cannot be walked past', () => {
     expect(await reserveUpload(env, 1000)).toBe(true);
   });
 });
+
+describe('the basket suggests something else to buy', () => {
+  /**
+   * The basket was the only page in the shop that suggested nothing at all,
+   * which is the page where a shopper is most willing to add one more thing.
+   * The rules that matter: never suggest what they already have, never
+   * suggest something they cannot buy, and prefer what they are already
+   * shopping for.
+   */
+  const product = (id: number, cat: number | null, stock: number, status = 'active', featured = 0) =>
+    sql.exec(
+      `INSERT INTO products (id, title, slug, price_pence, stock, status, category_id, featured)
+       VALUES (${id}, 'Item ${id}', 'item-${id}', 500, ${stock}, '${status}', ${cat === null ? 'NULL' : cat}, ${featured})`,
+    );
+  const category = (id: number, slug: string) =>
+    sql.exec(`INSERT INTO categories (id, name, slug) VALUES (${id}, 'Cat ${id}', '${slug}')`);
+
+  const ids = async (exclude: number[], cats: number[], limit = 4) => {
+    const { basketUpsell } = await import('../src/lib/db');
+    return (await basketUpsell(env, exclude, cats, limit)).map((p) => p.id);
+  };
+
+  it('never suggests what is already in the basket', async () => {
+    category(1, 'c1');
+    product(10, 1, 5);
+    product(11, 1, 5);
+    product(12, 1, 5);
+    expect(await ids([10, 11], [1])).toEqual([12]);
+  });
+
+  it('never suggests something out of stock', async () => {
+    category(1, 'c1');
+    product(10, 1, 5);
+    product(11, 1, 0); // sold out
+    expect(await ids([10], [1])).toEqual([]);
+  });
+
+  it('never suggests a draft or archived product', async () => {
+    category(1, 'c1');
+    product(10, 1, 5);
+    product(11, 1, 5, 'draft');
+    product(12, 1, 5, 'archived');
+    expect(await ids([10], [1])).toEqual([]);
+  });
+
+  it('prefers the categories already in the basket', async () => {
+    category(1, 'c1');
+    category(2, 'c2');
+    product(10, 1, 5); // in the basket
+    for (let i = 20; i < 28; i++) product(i, 2, 5); // a different category
+    product(30, 1, 5); // same category as the basket
+    const picked = await ids([10], [1], 1);
+    expect(picked).toEqual([30]);
+  });
+
+  it('still fills the row from elsewhere when the category runs dry', async () => {
+    category(1, 'c1');
+    category(2, 'c2');
+    product(10, 1, 5);
+    product(20, 2, 5);
+    product(21, 2, 5);
+    const picked = await ids([10], [1], 4);
+    expect(picked.sort()).toEqual([20, 21]);
+  });
+
+  it('copes with a basket of uncategorised products', async () => {
+    product(10, null, 5);
+    product(11, null, 5);
+    expect(await ids([10], [])).toEqual([11]);
+  });
+
+  it('stays inside D1 bound-parameter limits for a huge basket', async () => {
+    category(1, 'c1');
+    product(10, 1, 5);
+    // 200 ids and 50 categories would blow the 100-parameter ceiling if they
+    // were not capped; this must not throw.
+    const many = Array.from({ length: 200 }, (_, i) => i + 1000);
+    const cats = Array.from({ length: 50 }, (_, i) => i + 1);
+    await expect(ids(many, cats)).resolves.toBeDefined();
+  });
+});

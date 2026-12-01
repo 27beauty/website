@@ -9,6 +9,7 @@ import {
   getProductBySlug,
   getProductById,
   relatedProducts,
+  basketUpsell,
   BEAUTY_CATEGORY_SLUG,
   BEAUTY_CATEGORY_SLUGS,
   RETIRED_CATEGORY_SLUGS,
@@ -158,7 +159,7 @@ storefront.get('/', async (c) => {
 
       <section class="stack home-section">
         <div class="row-between">
-          <h2 style="margin-bottom:0">💄 Beauty &amp; grooming favourites</h2>
+          <h2>💄 Beauty &amp; grooming favourites</h2>
           <a href="/category/beauty">Shop all beauty</a>
         </div>
         {beautyProducts.length ? (
@@ -185,7 +186,7 @@ storefront.get('/', async (c) => {
 
       <section class="stack home-section">
         <div class="row-between">
-          <h2 style="margin-bottom:0">Popular right now</h2>
+          <h2>Popular right now</h2>
           <a href="/shop">See all products</a>
         </div>
         {featured.length ? (
@@ -280,8 +281,8 @@ async function renderListing(c: Context<AppBindings>, opts: ListingOptions) {
       activeCategory={opts.activeCategory}
     >
       {opts.intro as never}
-      <div class="row-between" style="margin-bottom:16px">
-        <p class="muted" style="margin:0">
+      <div class="row-between list-head">
+        <p class="muted flush">
           {total} product{total === 1 ? '' : 's'}
         </p>
         <form method="get" action={opts.basePath} class="row">
@@ -431,8 +432,29 @@ storefront.get('/search', async (c) => {
     return `/search?${params.toString()}`;
   };
 
+  /**
+   * Something to show when a search turns up almost nothing.
+   *
+   * One result on a wide screen is a single card above a field of empty
+   * cream, and a shopper who searched for a word the catalogue does not use
+   * has nowhere to go from there. These are picked the same way the basket's
+   * suggestions are — weighted to the categories the few matches came from —
+   * so a thin search for "kettle" still offers the rest of the kitchen.
+   */
+  const suggestions =
+    term && items.length > 0 && items.length < 5
+      ? await basketUpsell(
+          c.env,
+          items.map((item) => item.id),
+          [...new Set(items.map((item) => item.category_id))].filter(
+            (id): id is number => typeof id === 'number',
+          ),
+          5,
+        )
+      : [];
+
   const browseCategories = (
-    <div class="cat-grid" style="margin-top:14px">
+    <div class="cat-grid">
       {categories.map((cat) => (
         <CategoryTile category={cat} />
       ))}
@@ -462,6 +484,15 @@ storefront.get('/search', async (c) => {
             <>
               <ProductGrid products={items} />
               <Pagination page={page} totalPages={totalPages} makeHref={makeHref} />
+              {suggestions.length ? (
+                <section class="stack section-gap">
+                  <div class="row-between list-head">
+                    <h2>You might also like</h2>
+                    <a href="/shop">Browse everything</a>
+                  </div>
+                  <ProductGrid products={suggestions} />
+                </section>
+              ) : null}
             </>
           )}
         </>
@@ -562,7 +593,7 @@ storefront.get('/product/:slug', async (c) => {
         <div>
           {product.brand ? <div class="card-meta">{product.brand}</div> : null}
           <h1>{product.title}</h1>
-          <div class="row" style="margin-bottom:10px">
+          <div class="row row-tight">
             <PriceBlock pricePence={product.price_pence} compareAtPence={product.compare_at_pence} size="lg" />
             <StockBadge stock={product.stock} />
           </div>
@@ -570,7 +601,7 @@ storefront.get('/product/:slug', async (c) => {
           {product.stock > 0 ? (
             <form method="post" action="/cart/add" class="qty-row field">
               <input type="hidden" name="product_id" value={product.id} />
-              <div class="field" style="margin-bottom:0">
+              <div class="field flush">
                 <label for="quantity">Quantity</label>
                 <input id="quantity" type="number" name="quantity" min={1} max={maxQty} value={1} />
               </div>
@@ -604,7 +635,7 @@ storefront.get('/product/:slug', async (c) => {
       </div>
 
       {related.length ? (
-        <section class="stack" style="margin-top:40px">
+        <section class="stack section-gap">
           <h2>You may also like</h2>
           <ProductGrid products={related} />
         </section>
@@ -637,6 +668,20 @@ async function renderCartPage(c: Context<AppBindings>, notice?: { message: strin
     shipping.freeThresholdPence > 0 && cart.shippingPence > 0
       ? Math.max(shipping.freeThresholdPence - afterDiscount, 0)
       : 0;
+
+  // Something to add before they check out. The basket was the one page in
+  // the shop that suggested nothing at all, which is the page where a
+  // shopper is most willing to add one more thing.
+  const alsoLike = cart.items.length
+    ? await basketUpsell(
+        c.env,
+        cart.items.map((item) => item.product.id),
+        [...new Set(cart.items.map((item) => item.product.category_id))].filter(
+          (id): id is number => typeof id === 'number',
+        ),
+        4,
+      )
+    : [];
 
   return c.html(
     <Layout
@@ -675,9 +720,7 @@ async function renderCartPage(c: Context<AppBindings>, notice?: { message: strin
                 {item.product.image_url ? (
                   <img src={item.product.image_url} alt="" />
                 ) : (
-                  <div
-                    style="width:68px;height:68px;background:var(--surface-2);border-radius:8px;flex:none;display:grid;place-items:center;color:var(--ink-faint)"
-                  >
+                  <div class="line-thumb">
                     <ImagePlaceholder label={item.product.title} />
                   </div>
                 )}
@@ -699,7 +742,7 @@ async function renderCartPage(c: Context<AppBindings>, notice?: { message: strin
                         min={0}
                         max={Math.max(item.product.stock, item.quantity)}
                         value={item.quantity}
-                        style="width:60px"
+                        class="qty-input"
                       />
                       <button class="btn btn-secondary btn-sm" type="submit">
                         Update
@@ -774,6 +817,16 @@ async function renderCartPage(c: Context<AppBindings>, notice?: { message: strin
                 Continue to checkout
               </a>            </div>
           </div>
+
+          {alsoLike.length ? (
+            <section class="stack section-gap">
+              <div class="row-between list-head">
+                <h2>Add something else?</h2>
+                <a href="/shop">Browse everything</a>
+              </div>
+              <ProductGrid products={alsoLike} />
+            </section>
+          ) : null}
         </div>
       )}
     </Layout>,
@@ -948,7 +1001,7 @@ async function qrLanding(c: Context<AppBindings>, codeRaw: string) {
       {notice ? <Notice kind={notice.kind}>{notice.message}</Notice> : null}
 
       {scopedProduct && discountedPence !== null ? (
-        <section class="panel qr-offer" style="margin-top:20px">
+        <section class="panel qr-offer">
           <div class="qr-offer-media">
             {scopedProduct.image_url ? (
               <img src={scopedProduct.image_url} alt={scopedProduct.title} />
@@ -983,14 +1036,14 @@ async function qrLanding(c: Context<AppBindings>, codeRaw: string) {
         </section>
       ) : null}
 
-      <ul class="trust-list" style="margin-top:20px">
+      <ul class="trust-list">
         {TRUST_POINTS.map((point) => (
           <li>{point}</li>
         ))}
       </ul>
 
       {categoryTiles.length ? (
-        <section class="stack" style="margin-top:32px">
+        <section class="stack section-gap">
           <h2>Shop by category</h2>
           <div class="cat-grid">
             {categoryTiles.map((cat) => (
@@ -1001,7 +1054,7 @@ async function qrLanding(c: Context<AppBindings>, codeRaw: string) {
       ) : null}
 
       {featured.length ? (
-        <section class="stack" style="margin-top:32px">
+        <section class="stack section-gap">
           <h2>Popular right now</h2>
           <ProductGrid products={featured} />
         </section>
@@ -1063,7 +1116,7 @@ storefront.get('/pages/:slug', async (c) => {
         cartCount={c.get('cartCount')}
         canonical={canonicalUrl(c.env, `/pages/${slug}`)}
       >
-        <div class="panel stack" style="max-width:72ch">
+        <div class="panel stack prose">
           {body as never}
         </div>
       </Layout>,
@@ -1330,7 +1383,7 @@ function renderB2bPage(
 
           <form method="post" action="/b2b/inquiry" class="stack">
             {/* Honeypot: hidden from real visitors via CSS, so anything that fills it in is a bot. */}
-            <div class="field" style="position:absolute;left:-9999px;" aria-hidden="true">
+            <div class="field hp" aria-hidden="true">
               <label for="website">Leave this field blank</label>
               <input id="website" name="website" type="text" tabindex={-1} autocomplete="off" />
             </div>

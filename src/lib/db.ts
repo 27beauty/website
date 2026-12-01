@@ -265,6 +265,38 @@ export async function relatedProducts(
   return results ?? [];
 }
 
+/**
+ * Products to put in front of someone who already has a basket.
+ *
+ * Weighted towards the categories they are already buying from — a shopper
+ * holding shampoo is likelier to add conditioner than a screwdriver — and
+ * then towards whatever the owner has featured. What is already in the
+ * basket is excluded, and so is anything out of stock: there are only four
+ * slots and an unbuyable suggestion wastes one.
+ *
+ * The bound parameters are capped well inside D1's limit of 100.
+ */
+export async function basketUpsell(
+  env: Env,
+  excludeIds: number[],
+  categoryIds: number[],
+  limit = 4,
+): Promise<ProductWithCategory[]> {
+  const exclude = excludeIds.length ? excludeIds.slice(0, 40) : [0];
+  const cats = categoryIds.filter((n) => Number.isInteger(n)).slice(0, 10);
+  const excludeSql = exclude.map(() => '?').join(',');
+  const catSql = cats.length ? `(p.category_id IN (${cats.map(() => '?').join(',')})) DESC, ` : '';
+  const { results } = await env.DB.prepare(
+    `${PRODUCT_SELECT}
+      WHERE p.status = 'active' AND p.stock > 0 AND p.id NOT IN (${excludeSql})
+      ORDER BY ${catSql}p.featured DESC, RANDOM()
+      LIMIT ?`,
+  )
+    .bind(...exclude, ...cats, limit)
+    .all<ProductWithCategory>();
+  return results ?? [];
+}
+
 /** Decrements stock without going negative. Returns rows changed. */
 export async function decrementStock(env: Env, productId: number, quantity: number): Promise<number> {
   const res = await env.DB.prepare(

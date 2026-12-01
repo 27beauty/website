@@ -33,14 +33,16 @@ export const PriceBlock: FC<{
     <div class="price-row">
       <span class={size === 'lg' ? 'price-lg' : 'price'}>{formatPence(pricePence)}</span>
       {pct ? <span class="price-was">{formatPence(compareAtPence as number)}</span> : null}
-      {pct && size === 'lg' ? <span class="pill pill-warn">Save {pct}%</span> : null}
+      {pct && size === 'lg' ? <span class="pill pill-save">Save {pct}%</span> : null}
     </div>
   );
 };
 
 /** In-stock / low-stock / out-of-stock pill. */
 export const StockBadge: FC<{ stock: number }> = ({ stock }) => {
-  if (stock <= 0) return <span class="pill pill-bad">Out of stock</span>;
+  // Out of stock is a state, not an error: a red pill beside the price made
+  // every sold-out product look like something had gone wrong.
+  if (stock <= 0) return <span class="pill pill-muted">Out of stock</span>;
   if (stock <= 5) return <span class="pill pill-warn">Only {stock} left</span>;
   return <span class="pill pill-ok">In stock</span>;
 };
@@ -84,7 +86,7 @@ export const ProductGrid: FC<{ products: AnyProduct[] }> = ({ products }) => (
 export const CategoryTile: FC<{ category: Category & { product_count?: number } }> = ({ category }) => (
   <a class="cat-tile" href={`/category/${category.slug}`}>
     {category.image_url ? (
-      <img src={category.image_url} alt="" width={40} height={40} style="object-fit:contain" />
+      <img class="cat-icon" src={category.image_url} alt="" width={40} height={40} />
     ) : (
       <span class="emoji">{category.emoji || '🛍️'}</span>
     )}
