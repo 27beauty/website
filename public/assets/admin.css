@@ -694,6 +694,7 @@ input[inputmode="decimal"], input[type="number"] { font-variant-numeric: tabular
 .tier-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .tier-row label { margin: 0; font-weight: 500; }
 .tier-row input { width: 6.5em; }
+.tier-row select { width: auto; }
 
 /* Categories → Delete: "move products into" picker and button. Stacks in the narrow phone column. */
 .cat-delete { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0; }

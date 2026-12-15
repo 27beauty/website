@@ -37,8 +37,30 @@ export function asNumber(v: unknown, fallback: number): number {
 /** Most price bands the Settings form offers. */
 const MAX_PRICE_BANDS = 10;
 
+/**
+ * Reads one band's "take off" box and its £ / % choice. A £ amount must be
+ * smaller than the band's own price (so an item can't go free); a percentage
+ * must be above 0 and below 100. Returns null when it isn't usable.
+ */
+function readTierOff(raw: string, unit: string, underPence: number | null): { offPence: number; offPercent?: number } | null {
+  if (unit === 'percent') {
+    const pct = Number(raw.replace(/[%\s]/g, ''));
+    if (!Number.isFinite(pct)) return null;
+    const rounded = Math.round(pct * 100) / 100;
+    return rounded > 0 && rounded < 100 ? { offPence: 0, offPercent: rounded } : null;
+  }
+  const off = poundsToPence(raw);
+  if (off === null || off <= 0 || (underPence !== null && off >= underPence)) return null;
+  return { offPence: off };
+}
+
+/** What the "take off" box shows for a saved band: its percentage, or its £ amount. */
+function tierOffInput(t: PriceTier): string {
+  return t.offPercent ? String(t.offPercent) : penceToInput(t.offPence);
+}
+
 /** Reads the price band rows from the Settings form. Rows left blank are skipped. */
-function readPriceTiers(body: Record<string, unknown>): { tiers: PriceTier[]; skipped: number } {
+export function readPriceTiers(body: Record<string, unknown>): { tiers: PriceTier[]; skipped: number } {
   const tiers: PriceTier[] = [];
   let skipped = 0;
   for (let i = 0; i < MAX_PRICE_BANDS; i++) {
@@ -46,16 +68,19 @@ function readPriceTiers(body: Record<string, unknown>): { tiers: PriceTier[]; sk
     const offRaw = str(body[`tier_off_${i}`]).trim();
     if (!underRaw && !offRaw) continue;
     const under = poundsToPence(underRaw);
-    const off = poundsToPence(offRaw);
-    // Taking off as much as the band's own threshold could make an item free.
-    if (under === null || off === null || under <= 0 || off <= 0 || off >= under) {
+    const tier = readTierOff(offRaw, str(body[`tier_unit_${i}`]), under);
+    if (under === null || under <= 0 || !tier) {
       skipped++;
       continue;
     }
-    tiers.push({ underPence: under, offPence: off });
+    tiers.push({ underPence: under, ...tier });
   }
-  const elseOff = poundsToPence(str(body.tier_else_off).trim());
-  if (elseOff !== null && elseOff > 0) tiers.push({ underPence: null, offPence: elseOff });
+  const elseRaw = str(body.tier_else_off).trim();
+  if (elseRaw) {
+    const tier = readTierOff(elseRaw, str(body.tier_else_unit), null);
+    if (tier) tiers.push({ underPence: null, ...tier });
+    else skipped++;
+  }
   return { tiers: normalisePriceTiers(tiers), skipped };
 }
 
@@ -230,7 +255,7 @@ settings.get('/', async (c) => {
         </div>
         <h3>Website prices for eBay and Amazon items</h3>
         <p class="muted">
-          Take a set amount off the eBay or Amazon price, by price band. An item goes in the first band its marketplace price is under. Amazon prices are used for products added from Amazon.
+          Take a set amount (£) or a percentage (%) off the eBay or Amazon price, by price band. An item goes in the first band its marketplace price is under. Amazon prices are used for products added from Amazon.
           A price you change on a product's page is locked and never overwritten. Changes apply at the next eBay sync.
         </p>
         <div class="tier-list">
@@ -252,13 +277,21 @@ settings.get('/', async (c) => {
                 type="text"
                 inputmode="decimal"
                 placeholder={i === 0 ? '0.40' : ''}
-                value={band ? penceToInput(band.offPence) : ''}
+                value={band ? tierOffInput(band) : ''}
               />
+              <select name={`tier_unit_${i}`} aria-label="Pounds or percent">
+                <option value="pounds" selected={!band?.offPercent}>£</option>
+                <option value="percent" selected={Boolean(band?.offPercent)}>%</option>
+              </select>
             </div>
           ))}
           <div class="tier-row">
             <label for="tier_else_off">Everything else: take off</label>
-            <input id="tier_else_off" name="tier_else_off" type="text" inputmode="decimal" value={elseTier ? penceToInput(elseTier.offPence) : ''} />
+            <input id="tier_else_off" name="tier_else_off" type="text" inputmode="decimal" value={elseTier ? tierOffInput(elseTier) : ''} />
+            <select name="tier_else_unit" aria-label="Pounds or percent">
+              <option value="pounds" selected={!elseTier?.offPercent}>£</option>
+              <option value="percent" selected={Boolean(elseTier?.offPercent)}>%</option>
+            </select>
           </div>
         </div>
         <p class="field-hint">
@@ -558,7 +591,7 @@ settings.post('/', async (c) => {
     return c.redirect(
       '/admin/settings?err=' +
         encodeURIComponent(
-          `Settings saved, but ${priceTiers.skipped} price band${priceTiers.skipped === 1 ? ' was' : 's were'} left out: each needs a price and an amount off smaller than that price.`,
+          `Settings saved, but ${priceTiers.skipped} price band${priceTiers.skipped === 1 ? ' was' : 's were'} left out: each needs a price and an amount off (smaller than that price) or a percentage between 0 and 100.`,
         ),
       303,
     );
